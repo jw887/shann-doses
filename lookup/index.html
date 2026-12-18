@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shann drug doses</title>
+<meta name="claude:search" content="A phone-friendly lookup for a paediatric drug dosing handbook that the viewer loads from their own PDF. Type a drug name, enter the child's weight or age, and see the book's entry with weight-based doses worked out inline and the original scanned page beside it. Plain ruled reference look in stone, black and brick red; works like a pocket drug formulary or dose calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#111,#eee8e1);--mute:light-dark(#5d5852,#a59d94);--line:light-dark(#cfcac3,#3a3531);--acc:light-dark(#c8371e,#ff6a4d);--accbg:light-dark(#fbe6e1,#3b1d16);--warn:light-dark(#8a5a00,#ffc65c);--warnbg:light-dark(#fff1cc,#3a2c0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px;min-height:44px;border:1.5px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button{min-height:44px;border:0;border-radius:8px;padding:0 14px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#load{padding:40px 0 60px}
+#load .card{background:var(--panel);border-radius:14px;padding:22px;margin-top:22px;border-top:6px solid var(--acc)}
+#load p{color:var(--mute);margin:.6em 0}
+#pick{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--acc);color:#fff;border-radius:10px;min-height:56px;font-weight:700;margin-top:14px;cursor:pointer}
+#pick input{display:none}
+#bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:16px}
+#bar i{display:block;height:100%;width:0;background:var(--acc)}
+#stat{font-size:14px;color:var(--mute);margin-top:8px}
+</style>
+<section id="load" class="wrap">
+  <h1>Shann drug doses</h1>
+  <p>Paediatric doses from your own copy of <i>Drug Doses</i> (Frank Shann), searchable by name, with doses worked out for the child in front of you.</p>
+  <div class="card">
+    <b>Load the book once on this device</b>
+    <p>Pick the PDF. It stays in this browser only and is read here; nothing is uploaded.</p>
+    <label id="pick">Choose PDF<input id="file" type="file" accept="application/pdf,.pdf"></label>
+    <div id="prog" hidden><div id="bar"><i></i></div><div id="stat"></div></div>
+  </div>
+</section>
+
+<style>
+#app header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 10px;border-bottom:1.5px solid var(--line)}
+.pt{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr) auto;gap:8px;align-items:end}
+.pt label{font-size:13px;color:var(--mute);display:block}
+.age{display:grid;grid-template-columns:minmax(3.2em,1fr) 6.2em;gap:4px}
+.age select{padding:8px 4px}
+#clr{padding:0 12px}
+#wnote{font-size:14px;margin:6px 0 8px;min-height:1.2em}
+#wnote b{color:var(--acc)}
+#wnote .est{color:var(--warn)}
+#q{font-size:18px;min-height:52px;border-color:var(--ink)}
+.warnline{font-size:13px;color:var(--mute);padding:10px 0 4px}
+.warnline b{color:var(--acc)}
+#list{list-style:none;margin:0;padding:0 0 80px}
+#list li{background:var(--panel);border-radius:10px;margin:8px 0;padding:12px 14px;cursor:pointer;border-left:4px solid transparent}
+#list li:hover,#list li:focus{border-left-color:var(--acc);outline:none}
+#list .n{font-weight:700;font-size:17px;display:flex;justify-content:space-between;gap:10px}
+#list .n small{font-weight:400;color:var(--mute);font-size:13px;white-space:nowrap}
+#list .s{font-size:15px;color:var(--ink);margin-top:3px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#empty{color:var(--mute);padding:24px 4px}
+#recent{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}
+#recent button{min-height:36px;font-weight:400;font-size:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+mark.d{background:var(--accbg);color:var(--ink);border-radius:4px;padding:0 2px;font-weight:600}
+mark.d em{font-style:normal;color:var(--acc);white-space:nowrap}
+mark.x{background:var(--warnbg);color:var(--warn);border-radius:4px;padding:0 2px;text-decoration:underline dotted}
+mark.neo{background:transparent;color:var(--acc);font-weight:700}
+</style>
+<section id="app" class="wrap" hidden>
+  <header>
+    <div class="pt">
+      <div><label for="wt">Weight (kg)</label><input id="wt" type="number" inputmode="decimal" min="0.3" max="150" step="0.1" placeholder="kg"></div>
+      <div><label for="age">Age</label><div class="age"><input id="age" type="number" inputmode="decimal" min="0" step="0.5" placeholder="age"><select id="ageu" aria-label="Age unit"><option value="d">days</option><option value="m">months</option><option value="y" selected>years</option></select></div></div>
+      <button id="clr" class="ghost" type="button" aria-label="Clear patient">Clear</button>
+    </div>
+    <div id="wnote"></div>
+    <input id="q" type="search" placeholder="Search drug, e.g. gentamicin" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </header>
+  <div class="warnline"><b>Verify before giving.</b> Text is read by OCR from a scanned 17th ed. (2017), which itself says not to use it after Dec 2020. Amber figures could not be read cleanly and are not calculated. Always confirm on the original page.</div>
+  <div id="recent"></div>
+  <ul id="list"></ul>
+  <div id="empty" hidden></div>
+</section>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#sheet .top{position:sticky;top:0;background:var(--bg);display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1.5px solid var(--line);z-index:2}
+#sheet .top h2{flex:1;margin:0;font-size:20px;line-height:1.15}
+#sheet .pw{font-size:13px;color:var(--mute);white-space:nowrap}
+#dtext{background:var(--panel);border-radius:12px;padding:16px;margin:14px 0;font-size:17px;line-height:1.6}
+#dmeta{font-size:13px;color:var(--mute);margin-bottom:6px}
+.pgbar{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:8px 0}
+.pgbar span{font-weight:600}
+.pgbar div{display:flex;gap:6px}
+#pv{overflow:auto;background:#fff;border-radius:10px;border:1.5px solid var(--line);max-height:80vh}
+#pv canvas{display:block}
+.note{font-size:13px;color:var(--mute);margin:8px 0 60px}
+</style>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="dname">
+  <div class="top"><button id="back" class="ghost" type="button" aria-label="Back">Back</button><h2 id="dname"></h2><span class="pw" id="dpw"></span></div>
+  <div class="wrap">
+    <div id="dtext"><div id="dmeta"></div><div id="dbody"></div></div>
+    <div class="pgbar"><span id="pglab">Original page</span><div><button class="ghost" id="pprev" type="button" aria-label="Previous page">‹</button><button class="ghost" id="pnext" type="button" aria-label="Next page">›</button><button class="ghost" id="zout" type="button" aria-label="Zoom out">−</button><button class="ghost" id="zin" type="button" aria-label="Zoom in">+</button></div></div>
+    <div id="pv"><canvas id="cv"></canvas></div>
+    <p class="note">The red box marks where this entry sits on the scanned page. The page image is the authority; the typed text above can contain OCR errors.</p>
+  </div>
+</div>
+
+<style>
+#more{display:flex;gap:8px;justify-content:center;padding:0 0 40px}
+#more button{font-weight:400;font-size:14px}
+</style>
+<div id="more" class="wrap" hidden><button class="ghost" id="reload" type="button">Load a different PDF</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+// Shared parser: identical code is pasted into the app.
+function buildLines(items){
+  // items: {s,x,y,w,h} in PDF units (y up). Group into lines by y.
+  const it=items.filter(i=>i.s.trim()).sort((a,b)=>b.y-a.y||a.x-b.x);
+  const lines=[];
+  for(const i of it){
+    let L=lines.find(l=>Math.abs(l.y-i.y)<Math.max(2.5,i.h*0.45));
+    if(!L){L={y:i.y,h:i.h,parts:[]};lines.push(L)}
+    L.parts.push(i);L.h=Math.max(L.h,i.h);
+  }
+  lines.sort((a,b)=>b.y-a.y);
+  return lines.map(l=>{
+    l.parts.sort((a,b)=>a.x-b.x);
+    let t='',end=null;
+    for(const p of l.parts){ if(end!==null&&p.x-end>1.2&&!t.endsWith(' '))t+=' '; t+=p.s; end=p.x+p.w; }
+    const x0=Math.min(...l.parts.map(p=>p.x)),x1=Math.max(...l.parts.map(p=>p.x+p.w));
+    return {t:t.replace(/\.{2,}/g,'.').replace(/\s+\./g,'.').replace(/\s+/g,' ').trim(),y:l.y,h:l.h,x0,x1};
+  });
+}
+const JUNK=/postag|drugdoses|ordors|orclers|^page \d+$|^\$/i;
+const NOTNAME=/^(IV|IM|SC|NG|PR|Adult|Neonate|Max|Note|Dose|Rescue|Oral|Infusion|Children|Child|Usual|Then|See|Also|Or|And|If|Give|Repeat|Level|Mild|Moderate|Severe|Prophylaxis|Treatment|Loading|Maintenance|Test|Premed|Post|Pre|Inanimate|Live|Dilute|Use|Bolus|Not)\b/;
+function headOf(t){
+  if(/^l[a-z]/.test(t))t='I'+t.slice(1);   // OCR: capital I read as l
+  // "Calcium gluconate. 10% ..." -> "Calcium gluconate"
+  const m=t.match(/^([A-Z][^.:;]{1,70}?)\s?\.(\s|$)/);
+  if(!m)return null;
+  const n=m[1].trim();
+  if(NOTNAME.test(n))return null;
+  if(/^[A-Z0-9]{1,4}$/.test(n))return null;          // IV. SC.
+  if(/\d(mg|mcg|ml|g|u)\b/i.test(n))return null;      // dose fragment
+  if(!/[a-z]{3}/.test(n))return null;
+  if((n.match(/\(/g)||[]).length!==(n.match(/\)/g)||[]).length)return null;
+  return n;
+}
+function parse(pages){
+  const out=[];let cur=null;
+  for(const pg of pages){
+    for(const l of buildLines(pg.items)){
+      if(!l.t||JUNK.test(l.t))continue;
+      const head=/^[A-Z][A-Z ,&\-()]{4,}$/.test(l.t)?null:headOf(l.t);
+      if(head&&/^l[a-z]/.test(l.t))l.t='I'+l.t.slice(1);
+      const section=/^[A-Z][A-Z ,&\-():]{5,}$/.test(l.t);
+      if(head||section||!cur){
+        cur={n:head||(section?l.t:l.t.slice(0,40)),sec:section,p:pg.num,t:l.t,box:[{p:pg.num,y0:l.y-l.h*0.3,y1:l.y+l.h,x0:l.x0,x1:l.x1}]};
+        out.push(cur);
+      }else{
+        cur.t=(cur.t.endsWith('-')?cur.t.slice(0,-1):cur.t+' ')+l.t;
+        let b=cur.box[cur.box.length-1];
+        if(b.p===pg.num){b.y0=Math.min(b.y0,l.y-l.h*0.3);b.x0=Math.min(b.x0,l.x0);b.x1=Math.max(b.x1,l.x1);}
+        else cur.box.push({p:pg.num,y0:l.y-l.h*0.3,y1:l.y+l.h,x0:l.x0,x1:l.x1});
+      }
+    }
+  }
+  return out.filter(e=>!e.sec||e.t.length>e.n.length);
+}
+
+
+// Weight-based dose maths. Only clean numbers are calculated; OCR-damaged figures are left alone.
+const MASS={mcg:0.001,mg:1,g:1000};
+function fmt(v){
+  if(v>=100)return String(Math.round(v));
+  if(v>=10)return String(Math.round(v*10)/10);
+  return String(+v.toPrecision(2));
+}
+function normUnits(t){
+  // common OCR unit slips that cannot be anything else
+  return t.replace(/(mc?g|ml|u)\s?(?:l|I|\/)\s?(?:kg|l<g|I<g|k9)\b/g,'$1/kg').replace(/(\d)\s?rng\b/g,'$1mg').replace(/(\d)\s?rnl\b/g,'$1ml').replace(/(\d)\s?rncg\b/g,'$1mcg');
+}
+const DOSE=/(?<![\w.])(\d+(?:\.\d+)?)(?:\s?-\s?(\d+(?:\.\d+)?))?\s?(mcg|mg|g|ml|mmol|units|u)\s?\/\s?kg((?:\s?\/\s?(?:day|dose|hr|min|wk|h))?)(?![\w])/gi;
+const MAX=/^\s*\(\s*(max|adult)\s*(\d+(?:\.\d+)?)(?:\s?-\s?(\d+(?:\.\d+)?))?\s?(mcg|mg|g|ml|mmol|units|u)\b/i;
+// returns [{start,end,text,lo,hi,unit,per,capped,capBy}]
+function findDoses(t,w){
+  const out=[];DOSE.lastIndex=0;let m;
+  while((m=DOSE.exec(t))){
+    const unit=m[3].toLowerCase(),per=m[4].replace(/\s/g,'');
+    let lo=+m[1]*w,hi=m[2]?+m[2]*w:null,capped=false,capBy=null,u=unit;
+    const mx=t.slice(DOSE.lastIndex).match(MAX);
+    if(mx&&!per){
+      const mu=mx[4].toLowerCase(),top=+(mx[3]||mx[2]);
+      let cap=null;
+      if(mu===unit)cap=top;else if(MASS[mu]&&MASS[unit])cap=top*MASS[mu]/MASS[unit];
+      if(cap!==null){
+        if(lo>cap){lo=cap;capped=true}
+        if(hi!==null&&hi>cap){hi=cap;capped=true}
+        if(hi!==null&&hi<=lo)hi=null;
+        capBy=mx[1].toLowerCase();
+      }
+    }
+    if(u==='mcg'&&lo>=1000){lo/=1000;if(hi!==null)hi/=1000;u='mg'}
+    const perOut=per.replace('/kg','');
+    out.push({start:m.index,end:m.index+m[0].length,lo,hi,unit:u,per:perOut,capped,capBy,
+      text:fmt(lo)+(hi!==null?'–'+fmt(hi):'')+' '+u+perOut});
+  }
+  return out;
+}
+// age (years) -> weight estimate by interpolating the front-cover table of the book
+const AGEWT=[[0,3.5],[0.25,6],[0.5,7.5],[1,10],[3,14],[7,22],[10,30],[12,38],[14,50],[18,60]];
+function estWeight(y){
+  if(!(y>=0))return null;
+  if(y>=18)return 60;
+  for(let i=1;i<AGEWT.length;i++){const[a,wa]=AGEWT[i-1],[b,wb]=AGEWT[i];if(y<=b)return wa+(wb-wa)*(y-a)/(b-a)}
+}
+// dose-like tokens the clean regex could not read (e.g. "1Omg/kg", "0.Zmg/kg") -> flagged for checking
+const SUS=/[\w.\-]*\s?(?:mcg|mg|g|ml|mmol|units|u)\s?\/\s?kg/gi;
+function findSuspect(t,doses){
+  const out=[];SUS.lastIndex=0;let m;
+  while((m=SUS.exec(t))){
+    const s=m.index,e=s+m[0].length;
+    if(doses.some(d=>s<d.end&&e>d.start))continue;
+    if(/[\dOZB]/.test(m[0].replace(/\/\s?kg$/,'')))out.push({start:s,end:e});
+  }
+  return out;
+}
+
+{
+const PV=3; // parser version: bump to re-read stored PDF
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DB=null,PDF=null,E=[],cur=null,curPage=1,zoom=1;
+
+// ---------- storage (IndexedDB, optional) ----------
+function idb(){return new Promise((res)=>{try{const r=indexedDB.open('shann',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+function get(k){return new Promise(res=>{if(!DB)return res(null);try{const q=DB.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result??null);q.onerror=()=>res(null)}catch(e){res(null)}})}
+function put(k,v){return new Promise(res=>{if(!DB)return res(false);try{const t=DB.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}})}
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// ---------- loading & parsing ----------
+async function openPdf(buf){
+  return pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0)),isEvalSupported:false}).promise;
+}
+async function parsePdf(doc){
+  $('prog').hidden=false;
+  const pages=[];
+  for(let i=1;i<=doc.numPages;i++){
+    const pg=await doc.getPage(i);const tc=await pg.getTextContent();
+    pages.push({num:i,items:tc.items.map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width,h:t.height||Math.abs(t.transform[3])}))});
+    $('bar').firstChild.style.width=(i/doc.numPages*100)+'%';
+    $('stat').textContent='Reading page '+i+' of '+doc.numPages;
+    if(i%8===0)await new Promise(r=>setTimeout(r));
+  }
+  const ents=parse(pages);
+  $('stat').textContent='Found '+ents.length+' entries';
+  return ents;
+}
+async function loadFile(f){
+  try{
+    $('prog').hidden=false;$('stat').textContent='Opening '+f.name+'…';
+    const buf=await f.arrayBuffer();
+    PDF=await openPdf(buf);
+    E=await parsePdf(PDF);
+    await put('pdf',buf);await put('ents',{v:PV,e:E,name:f.name});
+    start();
+  }catch(e){$('stat').textContent='Could not read that file: '+(e.message||e)}
+}
+async function boot(){
+  DB=await idb();
+  const buf=await get('pdf');
+  if(!buf){$('load').hidden=false;return}
+  try{
+    PDF=await openPdf(buf);
+    const st=await get('ents');
+    if(st&&st.v===PV)E=st.e;else{$('load').hidden=false;E=await parsePdf(PDF);await put('ents',{v:PV,e:E})}
+    start();
+  }catch(e){$('load').hidden=false}
+}
+function start(){$('load').hidden=true;$('app').hidden=false;$('more').hidden=false;
+  E.forEach((x,i)=>{x.i=i;x.k=x.n.toLowerCase();x.kt=x.t.toLowerCase()});
+  renderRecent();patient();search();
+  const h=location.hash.slice(1);if(/^e\d+$/.test(h)&&E[+h.slice(1)])openEntry(+h.slice(1),false);
+}
+
+// ---------- patient ----------
+let W=null,AGEY=null,EST=false;
+function patient(){
+  const w=parseFloat($('wt').value),a=parseFloat($('age').value),u=$('ageu').value;
+  AGEY=a>=0?(u==='d'?a/365.25:u==='m'?a/12:a):null;
+  if(w>0&&w<300){W=w;EST=false}
+  else if(AGEY!==null){W=Math.round(estWeight(AGEY)*10)/10;EST=true}
+  else W=null;
+  let n='';
+  if(W&&!EST)n='Doses worked out for <b>'+esc(W)+' kg</b>';
+  else if(W)n='<span class="est">No weight entered: using <b>'+esc(W)+' kg</b> estimated from age. Weigh the child if you can.</span>';
+  else n='Enter weight or age to see doses worked out.';
+  if(W&&AGEY!==null&&AGEY<28/365.25)n+=' · <b>neonate</b>';
+  $('wnote').innerHTML=n;
+  if(cur!==null)renderEntry();
+  search();
+}
+['wt','age','ageu'].forEach(i=>$(i).addEventListener('input',patient));
+$('clr').onclick=()=>{$('wt').value='';$('age').value='';$('ageu').value='y';patient();$('wt').focus()};
+
+// ---------- text with doses ----------
+function marked(t){
+  t=normUnits(t);
+  const ds=W?findDoses(t,W):[];
+  const ss=findSuspect(t,W?ds:findDoses(t,1));
+  const spans=[...ds.map(d=>({...d,k:'d'})),...ss.map(s=>({...s,k:'x'}))].sort((a,b)=>a.start-b.start);
+  let o='',p=0;
+  for(const s of spans){
+    if(s.start<p)continue;
+    o+=hiNeo(esc(t.slice(p,s.start)));
+    const raw=esc(t.slice(s.start,s.end));
+    o+=s.k==='d'?'<mark class="d">'+raw+' <em>= '+esc(s.text)+(s.capped?' ('+esc(s.capBy)+' cap)':'')+'</em></mark>':'<mark class="x" title="Unclear figure: check the page">'+raw+'</mark>';
+    p=s.end;
+  }
+  return o+hiNeo(esc(t.slice(p)));
+}
+function hiNeo(h){return AGEY!==null&&AGEY<28/365.25?h.replace(/\b(neonates?|newborns?|preterm|premature)\b/gi,'<mark class="neo">$1</mark>'):h}
+
+// ---------- search ----------
+const fold=s=>s.toLowerCase().replace(/ph/g,'f').replace(/ae/g,'e').replace(/y/g,'i').replace(/[^a-z0-9]/g,'');
+function search(){
+  const q=$('q').value.trim().toLowerCase();
+  const L=$('list');
+  if(!q){L.innerHTML='';$('empty').hidden=true;$('recent').hidden=false;return}
+  $('recent').hidden=true;
+  const fq=fold(q);
+  const sc=[];
+  for(const x of E){
+    let s=0;const fk=x.fk||(x.fk=fold(x.n));
+    if(x.k.startsWith(q))s=100-x.k.length/10;
+    else if(fk.startsWith(fq))s=90-x.k.length/10;
+    else if(x.k.includes(q)||fk.includes(fq))s=60;
+    else if(q.length>2&&x.kt.includes(q))s=20;
+    if(s)sc.push([s,x]);
+  }
+  sc.sort((a,b)=>b[0]-a[0]||a[1].p-b[1].p);
+  const top=sc.slice(0,60);
+  L.innerHTML=top.map(([,x])=>'<li tabindex="0" data-i="'+x.i+'"><div class="n"><span>'+esc(x.n)+'</span><small>p '+x.p+'</small></div><div class="s">'+marked(x.t.slice(x.n.length+1).trim()||x.t)+'</div></li>').join('');
+  $('empty').hidden=top.length>0;
+  $('empty').textContent='No entry named “'+$('q').value.trim()+'”. Try another spelling (adrenaline / epinephrine, frusemide / furosemide).';
+}
+$('q').addEventListener('input',search);
+$('list').addEventListener('click',e=>{const li=e.target.closest('li');if(li)openEntry(+li.dataset.i)});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'){const li=e.target.closest('li');if(li)openEntry(+li.dataset.i)}});
+
+// ---------- recent ----------
+function renderRecent(){
+  const r=ls.get('shann.recent',[]).filter(i=>E[i]);
+  $('recent').innerHTML=r.length?r.map(i=>'<button type="button" data-i="'+i+'">'+esc(E[i].n)+'</button>').join(''):'';
+}
+$('recent').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openEntry(+b.dataset.i)});
+
+// ---------- entry sheet ----------
+function openEntry(i,push=true){
+  cur=i;const x=E[i];
+  const r=ls.get('shann.recent',[]).filter(j=>j!==i);r.unshift(i);ls.set('shann.recent',r.slice(0,10));renderRecent();
+  $('sheet').hidden=false;document.body.style.overflow='hidden';$('sheet').scrollTop=0;
+  if(push)try{history.pushState(null,'','#e'+i)}catch(e){location.hash='e'+i}
+  curPage=x.p;renderEntry();drawPage();
+}
+function renderEntry(){
+  const x=E[cur];
+  $('dname').textContent=x.n;
+  $('dpw').textContent=W?(W+' kg'+(EST?' (est)':'')):'no weight';
+  $('dmeta').textContent='Page '+x.p+(x.box.length>1?'–'+x.box[x.box.length-1].p:'')+' of the PDF';
+  $('dbody').innerHTML=marked(x.t);
+}
+function closeEntry(){$('sheet').hidden=true;document.body.style.overflow='';cur=null}
+$('back').onclick=()=>{if(location.hash)history.back();else closeEntry()};
+addEventListener('popstate',()=>{const h=location.hash.slice(1);if(/^e\d+$/.test(h)&&E[+h.slice(1)])openEntry(+h.slice(1),false);else closeEntry()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)$('back').click()});
+let drawing=null;
+async function drawPage(){
+  if(!PDF)return;
+  const n=curPage;
+  $('pglab').textContent='Original page '+n+' / '+PDF.numPages;
+  const pg=await PDF.getPage(n);
+  const box=$('pv'),cv=$('cv'),dpr=Math.min(devicePixelRatio||1,3);
+  const base=pg.getViewport({scale:1});
+  const cssW=Math.max(280,box.clientWidth-3)*zoom;
+  const vp=pg.getViewport({scale:cssW/base.width*dpr});
+  cv.width=vp.width;cv.height=vp.height;cv.style.width=cssW+'px';cv.style.height=(vp.height/dpr)+'px';
+  if(drawing)try{drawing.cancel()}catch(e){}
+  drawing=pg.render({canvasContext:cv.getContext('2d'),viewport:vp});
+  try{await drawing.promise}catch(e){return}
+  const x=cur!==null?E[cur]:null;
+  if(x){
+    const c=cv.getContext('2d');c.lineWidth=3*dpr;c.strokeStyle='#c8371e';c.fillStyle='rgba(200,55,30,.08)';
+    for(const b of x.box.filter(b=>b.p===n)){
+      const r=vp.convertToViewportRectangle([b.x0-3,b.y0-2,b.x1+3,b.y1+2]);
+      const X=Math.min(r[0],r[2]),Y=Math.min(r[1],r[3]),Wd=Math.abs(r[2]-r[0]),H=Math.abs(r[3]-r[1]);
+      c.fillRect(X,Y,Wd,H);c.strokeRect(X,Y,Wd,H);
+      if(zoom>1)box.scrollTo({left:Math.max(0,X/dpr-20),top:Math.max(0,Y/dpr-40)});
+    }
+  }
+}
+$('pprev').onclick=()=>{if(curPage>1){curPage--;drawPage()}};
+$('pnext').onclick=()=>{if(PDF&&curPage<PDF.numPages){curPage++;drawPage()}};
+$('zin').onclick=()=>{zoom=Math.min(4,zoom*1.5);drawPage()};
+$('zout').onclick=()=>{zoom=Math.max(1,zoom/1.5);drawPage()};
+const ro=new ResizeObserver(()=>{if(!$('sheet').hidden)drawPage()});ro.observe($('pv'));
+
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)loadFile(f)});
+$('reload').onclick=()=>{$('app').hidden=true;$('more').hidden=true;$('load').hidden=false;$('prog').hidden=true;window.scrollTo(0,0)};
+
+if(window.pdfjsLib)boot();else{$('load').hidden=false;$('stat').textContent='The PDF reader did not load. Check your connection and reopen.';$('prog').hidden=false}
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#wt,#age,#ageu,#q').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

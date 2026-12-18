@@ -1,21 +1,29 @@
-# Shann drug doses
+# Paeds Dose
 
-Phone web app for searching *Drug Doses* (Frank Shann) and working out weight-based paediatric doses.
+iPhone-friendly paediatric dose calculator. Enter **age** (years by default; months, weeks or days from the wheel), **weight** in kg, then a **medication** and **route**. It works out the amount per dose for each frequency (stat, OD, BD, TDS, QID, 4-hourly) and the daily total, from two sources side by side:
 
-**Open it:** https://jw887.github.io/shann-doses/
+- **Shann**: Frank Shann, *Drug Doses*, 17th ed (2017). Every figure was read from the scanned page images, not OCR text. The PDF page is shown on each card.
+- **NAG 2024**: Malaysian *National Antimicrobial Guideline* 2024 (4th ed), Section B Paediatrics, MOH. Antimicrobials only. The NAG section (B1–B14) is shown on each card.
 
-## How it works
-- On first open, tap **Choose PDF** and pick your own copy of the book. It is read in the browser and kept on that device (IndexedDB). **The book is not in this repo and is never uploaded.**
-- Enter **weight** (kg) or **age** (days / months / years). With age only, weight is estimated from the book's front-cover age–weight table and shown as an estimate.
-- Search a drug. Per-kg doses such as `15mg/kg (max 500mg)` are worked out inline and capped at the stated max or adult dose.
-- Each entry shows the original scanned page with the entry boxed in red.
+**Open it:** https://jw887.github.io/shann-doses/. On iPhone, tap **Share → Add to Home Screen**. It then opens full-screen and works offline.
+
+## What it calculates
+- **mg/kg/dose** regimens give the dose at each listed interval (e.g. 8H → TDS).
+- **mg/kg/day in divided doses** regimens split the daily total by each option (e.g. "in 2–3 divided doses" → BD and TDS rows).
+- **Caps** are applied and labelled: per-dose max, daily max, or Shann's "(adult X)" dose.
+- **Age bands**: regimens for other ages fold away under "Other age groups".
+- **m² doses** (aciclovir, nephrotic prednisolone) ask for height and use Mosteller BSA.
+- Extra outputs where useful: ml for adrenaline and magnesium, units ↔ mg for benzylpenicillin, and weight-band fixed doses (oseltamivir, cetirizine).
+
+## Coverage
+59 drugs, 315 regimens: common antimicrobials, analgesia, emergency/resus drugs, steroids, anticonvulsants/sedation and GI drugs. The full book search is at [/lookup](https://jw887.github.io/shann-doses/lookup/). There you load your own PDF; the book is not in this repo.
 
 ## Safety
-- The text comes from OCR of a scanned book. Figures the OCR could not read cleanly (e.g. `1Omg/kg`) are shown in amber and **not calculated**. Always confirm on the page image.
-- The 17th edition (2017) states it should not be used after Dec 2020. Check against a current formulary before prescribing.
+Decision support only. The 17th edition states it should not be used after Dec 2020. Check every dose against the source and local protocol, and adjust for renal/hepatic function and drug levels. Neonatal intervals that depend on gestation are shown as notes, not auto-selected.
 
 ## Code
-- `src/parse.js`: splits the PDF text layer into drug entries
-- `src/calc.js`: dose maths, OCR-unit fixes, age→weight estimate
-- `src/app.tpl.html`: the page; `python3 build.py` rebuilds `index.html`
-- PDF reading uses pdf.js 3.11.174 from cdnjs.
+- `src/drugs.js`: dose data (source, route, indication, age band, basis, caps, page)
+- `src/engine.js`: dose maths, no DOM
+- `test/engine.test.js`: `node test/engine.test.js`
+- `index.html`, `manifest.webmanifest`, `sw.js`, `icons/`: the app
+- `lookup/`: the book-search app (`python3 build.py` rebuilds it from `src/app.tpl.html`, `src/parse.js`, `src/calc.js`)
