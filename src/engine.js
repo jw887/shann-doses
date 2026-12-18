@@ -93,7 +93,7 @@ function basis(r){
   const caps=[];if(r.mx!=null)caps.push((r.ad?'adult ':'max ')+capT(r.mx)+(r.ad?'':'/dose'));if(r.md!=null)caps.push('max '+capT(r.md)+'/day');
   let b='';
   if(r.t==='dose')b=s+unit+'/kg/dose '+r.q.map(q=>q<=24?(24/q===1?'daily':q+'H'):q+'H').join(' or ');
-  else if(r.t==='day')b=s+unit+'/kg/day in '+r.n.join(' or ')+' divided dose'+(r.n.length===1&&r.n[0]===1?'':'s');
+  else if(r.t==='day')b=s+unit+'/kg/day '+(r.n.length===1&&r.n[0]===1?'once daily':'in '+r.n.join(' or ')+' divided doses');
   else if(r.t==='once')b=s+unit+'/kg '+(r.fl||'stat');
   else if(r.t==='m2')b=s+unit+'/m² '+r.q.map(q=>q+'H').join(' or ');
   else if(r.t==='inf')b=s+unit+'/kg/'+r.per;
