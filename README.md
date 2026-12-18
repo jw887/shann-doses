@@ -7,6 +7,22 @@ iPhone-friendly paediatric dose calculator. Enter **age** (years by default; mon
 
 **Open it:** https://jw887.github.io/shann-doses/. On iPhone, tap **Share → Add to Home Screen**. It then opens full-screen and works offline.
 
+## Fluids tab
+From the **MOH Paediatric Protocols for Malaysian Hospitals, 5th ed (Oct 2025)**:
+- Holliday–Segar maintenance (full, ⅔, 50–80%)
+- resuscitation boluses
+- dehydration deficit with rates over 12/24 h (48–72 h if Na ≥150)
+- gastroenteritis Plans A/B/C
+- neonatal empiric ml/kg/day by day of life (term and preterm)
+
+From **Shann**:
+- the maintenance table by weight (active / sick / intubated, interpolated between listed weights)
+- active neonate ml/kg/hr
+- which fluid to use
+- water and sodium deficit formulas
+
+Shann's 17th edition (2017) is still the latest. Prof Shann's site says the 18th was delayed by COVID and that the 17th remains safe to use.
+
 ## What it calculates
 - **mg/kg/dose** regimens give the dose at each listed interval (e.g. 8H → TDS).
 - **mg/kg/day in divided doses** regimens split the daily total by each option (e.g. "in 2–3 divided doses" → BD and TDS rows).

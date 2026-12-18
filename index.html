@@ -20,7 +20,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button,input,select{font:inherit;color:inherit}
 input,select{font-size:17px;min-height:48px;border:1.5px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;width:100%;appearance:none;-webkit-appearance:none}
-select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
 input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .wrap{max-width:720px;margin:0 auto;padding:0 14px}
 [hidden]{display:none!important}
@@ -35,12 +35,18 @@ header.top h1{margin:0;font-size:28px;line-height:1.05;letter-spacing:-.02em;fon
 header.top h1 b{color:var(--acc)}
 header.top button{background:none;border:0;color:var(--acc);font-weight:600;min-height:44px;padding:0 4px;cursor:pointer}
 .pt{background:var(--panel);border-radius:16px;padding:12px;display:grid;gap:10px}
-.row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 label.f span{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 0 4px 2px}
-.age{display:grid;grid-template-columns:minmax(0,1fr) 7.2em;gap:6px}
-.unitin{position:relative}.unitin input{padding-right:38px}.unitin i{position:absolute;right:12px;top:13px;font-style:normal;color:var(--mute)}
-#hrow label{max-width:50%}
+.age{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#age,#wt,#ht{font-size:22px;font-weight:700;min-height:54px;text-align:left}
+#ageu{font-size:18px;min-height:54px;font-weight:600}
+.unitin{position:relative}.unitin input{padding-right:64px}.unitin i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);font-size:16px;pointer-events:none}
+
 #est{font-size:14px;color:var(--warn);margin:-2px 2px 0}
+.seg{display:grid;background:var(--panel);border-radius:12px;padding:3px}
+.seg button{min-height:42px;border:0;border-radius:9px;background:none;font-weight:700;font-size:15px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg.tabs{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
 </style>
 <div class="wrap">
   <header class="top"><h1>Paeds <b>Dose</b></h1><button id="reset" type="button">New patient</button></header>
@@ -54,6 +60,7 @@ label.f span{display:block;font-size:13px;font-weight:600;color:var(--mute);marg
     <div id="hrow" hidden><label class="f"><span>Height (for m² doses)</span><div class="unitin"><input id="ht" type="number" inputmode="decimal" min="30" max="220" step="any" placeholder="0"><i>cm</i></div></label></div>
     <div id="est" hidden></div>
   </section>
+  <div class="seg tabs" id="tabs" role="tablist"><button type="button" role="tab" data-v="drugs" aria-pressed="true">Drugs</button><button type="button" role="tab" data-v="fluids" aria-pressed="false">Fluids</button></div>
 </div>
 
 <style>
@@ -68,7 +75,7 @@ label.f span{display:block;font-size:13px;font-weight:600;color:var(--mute);marg
 .chip{min-height:38px;padding:0 14px;border-radius:19px;border:1.5px solid var(--line);background:var(--panel);font-size:15px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
-<div class="wrap drug">
+<div class="wrap drug" id="drugview">
   <input id="q" type="search" placeholder="Medication, e.g. ceftriaxone" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Medication" role="combobox" aria-controls="sug" aria-expanded="false">
   <ul id="sug" role="listbox" hidden></ul>
   <div id="recent"></div>
@@ -81,6 +88,7 @@ label.f span{display:block;font-size:13px;font-weight:600;color:var(--mute);marg
 #dh p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .bar{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}.bar::-webkit-scrollbar{display:none}
 .bar .chip{flex:none}
+.seg.tabs{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel);border-radius:12px;padding:3px;margin:4px 0 6px}
 .seg button{min-height:40px;border:0;border-radius:9px;background:none;font-weight:600;font-size:15px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -112,8 +120,18 @@ details.other summary{cursor:pointer;color:var(--mute);font-size:14px;padding:10
 .empty{color:var(--mute);padding:14px 2px}
 #start{padding:20px 2px;color:var(--mute)}
 #start b{color:var(--ink)}
+#fluids .opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;background:var(--panel);border-radius:16px;padding:12px;margin:12px 0 4px}
+#fluids .opts .full{grid-column:1/-1}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.kv .k{font-weight:600;font-size:15px}.kv .k small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.kv .v{font-size:21px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.card.N .kv .v{color:var(--nag)}.card.S .kv .v{color:var(--acc)}
+.kv .v small{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+.kv.hl{background:var(--accbg);margin:0 -14px;padding-inline:14px}
+.fl{font-size:14px;margin-top:8px}.fl b{font-weight:700}
 </style>
 <main id="res" class="wrap" aria-live="polite">
+  <section id="fluids" hidden></section>
   <div id="start"><p><b>Enter age and weight, then pick a medication.</b> Doses are worked out for each frequency (stat, OD, BD, TDS, QID) from Frank Shann <i>Drug Doses</i> and the Malaysian <i>National Antimicrobial Guideline 2024</i>.</p></div>
   <div id="out" hidden>
     <div id="dh"><h2 id="dname"></h2><p id="dnote"></p></div>
@@ -137,6 +155,7 @@ footer .disc{background:var(--warnbg);color:var(--warn);padding:10px 12px;border
 
 <script src="src/drugs.js"></script>
 <script src="src/engine.js"></script>
+<script src="src/fluids.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -190,7 +209,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.drug'))$('sug').hid
 // controls
 $('routes').onclick=e=>{const b=e.target.closest('button');if(b){route=b.dataset.r;render()}};
 $('srcs').onclick=e=>{const b=e.target.closest('button');if(b){src=b.dataset.s;ls.set('pd.src',src);render()}};
-['age','ageu','wt','ht'].forEach(i=>$(i).addEventListener('input',render));
+['age','ageu','wt','ht'].forEach(i=>$(i).addEventListener('input',()=>render()));
 $('reset').onclick=()=>{['age','wt','ht'].forEach(i=>$(i).value='');$('ageu').value='y';render();$('age').focus()};
 
 function ml(amt,c){return c?amt.map(x=>num(x/c.v)).join('–')+' ml of '+esc(c.lab):''}
@@ -214,7 +233,7 @@ function card(d,r,p){
   const warn=o.warn.map(w=>'<div class="warn">'+esc(w)+'</div>').join('')+(r.wmax&&p.w>r.wmax?'<div class="warn">Weight is above '+r.wmax+' kg — see note.</div>':'');
   return '<article class="card '+r.s+'"><div class="hd"><div><div class="ind">'+esc(r.i)+'</div><div class="tags">'+tags.join('')+'</div></div><span class="ref">'+(r.s==='S'?'Shann p'+esc(r.p):'NAG '+esc(r.p))+'</span></div><div class="basis">'+esc(o.basis)+'</div>'+rows+warn+(r.note?'<div class="note">'+esc(r.note)+'</div>':'')+'</article>';
 }
-function render(){
+var render=function(){
   const p=patient();
   const est=[];
   $('est').hidden=true;
@@ -241,8 +260,91 @@ function render(){
   }
   $('cards').innerHTML=html;
 }
+
+// ───────── Fluids tab ─────────
+let view='drugs';
+const fx=$('fluids');
+fx.innerHTML='<div class="opts">'+
+ '<label class="f"><span>Dehydration</span><select id="dh"><option value="0">None / not assessed</option><option value="3">3% (mild)</option><option value="5">5% (some)</option><option value="7.5">7.5%</option><option value="10">10% (severe)</option></select></label>'+
+ '<label class="f"><span>Serum Na (optional)</span><div class="unitin"><input id="na" type="number" inputmode="decimal" step="any" placeholder="mmol/L"><i>mmol/L</i></div></label>'+
+ '<label class="f full" id="gaw" hidden><span>Neonate</span><select id="ga"><option value="term">Term</option><option value="preterm">Preterm</option></select></label>'+
+ '</div><div id="fcards"></div>';
+['dh','na','ga'].forEach(i=>$(i).addEventListener('input',renderFluids));
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;setView();try{history.replaceState(null,'',view==='fluids'?'#fluids':(drug?'#'+drug.id:location.pathname))}catch(e){}};
+function setView(){
+  [...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+  const f=view==='fluids';$('drugview').hidden=f;$('out').hidden=f||!drug;$('start').hidden=f||!!drug;fx.hidden=!f;
+  if(f)renderFluids();else render();
+}
+const mlr=x=>x==null?'–':(x>=100?Math.round(x):x>=10?Math.round(x*10)/10:Math.round(x*100)/100).toLocaleString('en-US');
+const kv=(k,sub,v,vs,hl)=>'<div class="kv'+(hl?' hl':'')+'"><span class="k">'+k+(sub?'<small>'+sub+'</small>':'')+'</span><span class="v">'+v+(vs?'<small>'+vs+'</small>':'')+'</span></div>';
+const fcard=(s,title,ref,body,note)=>'<article class="card '+s+'"><div class="hd"><div class="ind">'+title+'</div><span class="ref">'+ref+'</span></div>'+body+(note?'<div class="note">'+note+'</div>':'')+'</article>';
+function renderFluids(){
+  const p=patient(),w=p.w,a=p.ageD,pct=parseFloat($('dh').value)||0,na=parseFloat($('na').value);
+  const neo=a!=null?a<28:(w!=null&&w<5);
+  $('gaw').hidden=!neo&&a!=null;
+  let h='';
+  if(!w){$('fcards').innerHTML='<div class="empty">Enter weight to calculate fluids.</div>';return}
+  // ===== MOH =====
+  h+='<h3 class="src N"><b>MOH 2025</b>Paediatric Protocols for Malaysian Hospitals, 5th ed</h3>';
+  const hs=hollidaySegar(w);
+  const capNote=hs>2000?' MOH flow chart: in 24 h, males ≤2.5 L, females ≤2 L.':'';
+  h+=fcard('N','Maintenance — Holliday–Segar','MOH Ch 9 p63–64',
+    kv('Full maintenance','100 / 50 / 20 ml/kg rule',mlr(hs/24)+' ml/hr',mlr(hs)+' ml/day',true)+
+    kv('Restricted ⅔','e.g. SIADH risk: CNS infection, bronchiolitis, post-op, sepsis',mlr(hs*2/3/24)+' ml/hr',mlr(hs*2/3)+' ml/day')+
+    kv('Restricted 50–80%','risk of water retention',mlr(hs*.5/24)+'–'+mlr(hs*.8/24)+' ml/hr',mlr(hs*.5)+'–'+mlr(hs*.8)+' ml/day'),
+    '<b>Fluid:</b> 0.9% NaCl + 5% dextrose ± KCl (isotonic, Na 131–154 mmol/L). Use ideal body weight in obese children. Check Na, K and glucose at start and at 24 h.'+capNote+(neo?' <b>Neonate: use the neonatal card below.</b>':''));
+  h+=fcard('N','Resuscitation bolus','MOH Ch 9 p62',
+    kv('Shock bolus 10 ml/kg','over 10–20 min, then reassess',mlr(10*w)+' ml')+
+    kv('Shock bolus 20 ml/kg','over 10–20 min, then reassess',mlr(20*w)+' ml')+
+    kv('Cardiac illness 5 ml/kg','smaller bolus',mlr(5*w)+' ml')+
+    kv('Hypoglycaemia: 10% dextrose 2–3 ml/kg','then dextrose-containing maintenance',mlr(2*w)+'–'+mlr(3*w)+' ml'),
+    '0.9% NaCl, Hartmann\'s/Ringer\'s lactate, Sterofundin or Plasmalyte. DKA and dengue shock: give bolus over 30–60 min. Consider 5% albumin after 20–40 ml/kg crystalloid. No starch, hypotonic or glucose-containing fluid for resuscitation.');
+  if(pct){
+    const d=deficit(w,pct),hyper=na>=150;
+    h+=fcard('N','Dehydration deficit — '+pct+'%','MOH Ch 9 p65, Ch 10 p75',
+      kv('Deficit',pct+'% × '+w+' kg × 10',mlr(d)+' ml','',true)+
+      (hyper?kv('Over 48 h','hypernatraemia (Na ≥150)',mlr(d/48)+' ml/hr')+kv('Over 72 h','Na fall ≤0.5 mmol/L/hr, ≤10–12 per 24 h',mlr(d/72)+' ml/hr')
+            :kv('Over 12 h','Plan C rehydration',mlr(d/12)+' ml/hr')+kv('Over 24 h','Ch 9 standard',mlr(d/24)+' ml/hr'))+
+      kv('Total rate = maintenance + deficit',hyper?'deficit over 48 h':'deficit over 24 h',mlr(hs/24+d/(hyper?48:24))+' ml/hr',hyper?'':'or '+mlr(hs/24+d/12)+' ml/hr with deficit over 12 h'),
+      'Replace the deficit with an isotonic fluid (0.9% NaCl or Hartmann\'s). Subtract any bolus already given if your unit does so. Reassess clinical state and weight at 4–6 h. Slower in DKA and meningitis.');
+  }
+  h+=fcard('N','Gastroenteritis — oral rehydration','MOH Ch 10 p73–76',
+    kv('Plan A: ORS after each loose stool','10 ml/kg',mlr(10*w)+' ml',a!=null?(a<2*365.25?'by age: 50–100 ml':'by age: 100–200 ml'):'')+
+    kv('Plan B: ORS over 4 hours','75 ml/kg (some dehydration)',mlr(75*w)+' ml',mlr(75*w/4)+' ml/hr')+
+    kv('Plan C without IV access: ORS by NG','20 ml/kg/hr for 6 h',mlr(20*w)+' ml/hr',mlr(120*w)+' ml total')+
+    kv('Ongoing losses','ORS 5–10 ml/kg per episode',mlr(5*w)+'–'+mlr(10*w)+' ml'),
+    'Plan C shock: 10 ml/kg 0.9% NaCl or Hartmann\'s rapid bolus, repeat as needed; then deficit over 12–24 h plus maintenance. More caution under 6 months and with cardiac/renal disease, severe anaemia or malnutrition.');
+  if(neo){
+    const day=a!=null?Math.floor(a)+1:null,type=$('ga').value,T=MOH_NEO[type];
+    let rows='';T.forEach((v,i)=>{const lab=(i===T.length-1?(type==='term'?'Day 4 onwards (>72 h)':'Day 5 onwards'):'Day '+(i+1)+(type==='term'?' ('+(i*24)+'–'+((i+1)*24)+' h)':''));
+      rows+=kv(lab,v+' ml/kg/day',mlr(v*w/24)+' ml/hr',mlr(v*w)+' ml/day',day!=null&&(Math.min(day,T.length)===i+1))});
+    h+=fcard('N','Neonate — empiric total fluid ('+type+')','MOH Neonatal p99',rows,
+      'Generally 10% dextrose on day 1; add sodium and potassium on day 2–3 (protocol: QS D10% + ½ g KCl). May need more if excessive weight loss or Na >145. Hypoglycaemia: D10% 2–3 ml/kg bolus then D10% 60–90 ml/kg/day on day 1 (p113).'+(day!=null?' Highlighted: day '+day+' of life.':' Enter age in days to highlight today.'));
+  }
+  // ===== SHANN =====
+  h+='<h3 class="src S"><b>SHANN</b>Frank Shann, Drug Doses 17th ed — IV fluid requirements</h3>';
+  const rowsS=['active','sick','intubated'].map(k=>{const z=shannRate(w,k);const lab={active:'Active',sick:'Sick',intubated:'Intubated / post-cardiac surgery'}[k];
+    if(!z||z.out)return kv(lab,'',"outside table (3–70 kg)",'');return kv(lab,z.exact?'from table':'interpolated '+z.between[0]+'–'+z.between[1]+' kg',mlr(z.v)+' ml/hr',mlr(z.v*24)+' ml/day',k==='active')}).join('');
+  h+=fcard('S','Maintenance by weight','Shann p118',rowsS,'<b>Fluid:</b> '+esc(shannFluid(a,w)||'')+'.');
+  if(a==null||a<365.25){
+    h+=fcard('S','Active neonate / infant','Shann p118',
+      kv('Day 1 of life','2 ml/kg/hr',mlr(2*w)+' ml/hr',mlr(48*w)+' ml/day',a!=null&&a<1)+
+      kv('Day 2 of life','3 ml/kg/hr',mlr(3*w)+' ml/hr',mlr(72*w)+' ml/day',a!=null&&a>=1&&a<2)+
+      kv('Day 3 to 12 months','4 ml/kg/hr',mlr(4*w)+' ml/hr',mlr(96*w)+' ml/day',a!=null&&a>=2));
+  }
+  if(na>0){
+    let b='';
+    if(na>140)b+=kv('Water deficit','600 × Wt × (1 − 140/Na)',mlr(waterDeficit(w,na))+' ml');
+    if(na<140)b+=kv('Sodium deficit as 0.9% saline','Wt × 4 × (140 − Na) / 0.9',mlr(sodiumDeficitMl(w,na,0.9))+' ml')+kv('Sodium deficit as 3% saline','Wt × 4 × (140 − Na) / 3',mlr(sodiumDeficitMl(w,na,3))+' ml');
+    if(b)h+=fcard('S','Sodium / water deficit (Na '+na+')','Shann p118',b,'Correct slowly; MOH: Na should not fall by >0.5 mmol/L/hr or >10–12 mmol/L per 24 h.');
+  }
+  $('fcards').innerHTML=h;
+}
+const _render=render;render=function(){if(view==='fluids'){renderFluids();return}_render()};
+if(location.hash==='#fluids'){view='fluids';setView()}
 renderRecent();
-const h=location.hash.slice(1);if(h&&DRUGS.some(d=>d.id===h))pick(h);else render();
+const h=location.hash.slice(1);if(view!=='fluids'){if(h&&DRUGS.some(d=>d.id===h))pick(h);else render()}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
